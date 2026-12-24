@@ -19,7 +19,7 @@ const imagine = new Imagine({
 | Environment variable | |
 |---|---|
 | `IMAGINE_API_KEY` | Your API key, used when `apiKey` isn't passed |
-| `IMAGINE_BASE_URL` | Another API to call, such as the dev server `https://dev-api.imagine.art/v1`. Unset means production, `https://api.imagine.art/v1`. The `baseURL` option wins over it |
+| `IMAGINE_BASE_URL` | Another API to call, such as the dev server `https://dev-api.imagine.art/v1`. Unset means production, `https://api.imagine.art/v1`. The `baseURL` option wins over it. Either way it must use `https://`, because every request sends your API key to that origin; `http://` is allowed only for `localhost` during development |
 
 ## Images and videos
 

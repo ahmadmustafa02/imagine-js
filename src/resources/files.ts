@@ -2,6 +2,7 @@ import type { Imagine } from "../client.js";
 import { ConnectionError, ImagineError, InternalServerError } from "../errors.js";
 import { paginate } from "../paginate.js";
 import { linkSignal, poll, Retry } from "../poll.js";
+import { parseSecureURL } from "../secure-url.js";
 import type { FileSummary, ListParams, Page, RequestOptions, UploadedFile, UploadOptions } from "../types.js";
 
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -40,12 +41,15 @@ export class Files {
       "/assets/files/uploads",
       { body: { content_type: contentType, content_length: size }, signal: options.signal },
     );
-    // A signed storage URL: it must not get the API key.
+    // A signed storage URL: it must not get the API key. Validate it before
+    // sending any bytes, so a plaintext or malformed URL returned by the API
+    // cannot receive the file or point the upload at an unintended address.
+    const uploadURL = parseSecureURL(created.upload_url, "The upload URL returned by the API");
     const timeoutMs = this.client.timeoutMs + Math.ceil((size / (1024 * 1024)) * MS_PER_MB);
     const timeout = linkSignal(timeoutMs, options.signal);
     let put: Response;
     try {
-      put = await fetch(created.upload_url, {
+      put = await fetch(uploadURL, {
         method: "PUT",
         headers: { "Content-Type": contentType },
         body: body as NonNullable<RequestInit["body"]>,

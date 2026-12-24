@@ -12,6 +12,7 @@ import { Files } from "./resources/files.js";
 import { Generations } from "./resources/generations.js";
 import { Images, Videos } from "./resources/generate.js";
 import { Models } from "./resources/models.js";
+import { parseSecureURL } from "./secure-url.js";
 import type { ImagineOptions, Page, Pagination, RequestOptions } from "./types.js";
 import { VERSION } from "./version.js";
 
@@ -47,7 +48,11 @@ export class Imagine {
     }
     this.#apiKey = apiKey;
     this.#appName = options.appName;
-    this.baseURL = stripTrailingSlashes(options.baseURL ?? env("IMAGINE_BASE_URL") ?? DEFAULT_BASE_URL);
+    const baseURL = stripTrailingSlashes(options.baseURL ?? env("IMAGINE_BASE_URL") ?? DEFAULT_BASE_URL);
+    // Every request sends the API key to this origin, so refuse a plaintext
+    // or otherwise unsafe URL before the client can be used at all.
+    parseSecureURL(baseURL, "`baseURL`");
+    this.baseURL = baseURL;
     this.timeoutMs = options.timeoutMs ?? 60_000;
     this.maxRetries = options.maxRetries ?? 2;
 

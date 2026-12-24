@@ -1,7 +1,11 @@
 export interface ImagineOptions {
   /** API key. Defaults to the IMAGINE_API_KEY environment variable. */
   apiKey?: string | undefined;
-  /** Defaults to the IMAGINE_BASE_URL environment variable, then https://api.imagine.art/v1. */
+  /**
+   * Defaults to the IMAGINE_BASE_URL environment variable, then https://api.imagine.art/v1.
+   * Must use https://, because every request sends the API key to this origin;
+   * http:// is allowed only for localhost during development.
+   */
   baseURL?: string | undefined;
   /** Your app's name, sent as the X-Imagine-App header on every request. */
   appName?: string | undefined;
