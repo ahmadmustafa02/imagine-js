@@ -48,6 +48,36 @@ describe("files.upload", () => {
     });
   });
 
+  it.each([
+    "http://storage.test/unprocessed/f1?sig=secret",
+    "ftp://storage.test/unprocessed/f1",
+    "not a url",
+    "https://user:password@storage.test/unprocessed/f1?sig=secret",
+  ])("refuses an unsafe upload URL before sending any file bytes: %s", async (upload_url) => {
+    const unsafe = { status: 201, ...ok({ id: "f1", type: "image", upload_url }) };
+    const { calls } = mockFetch(unsafe);
+    const error = await client()
+      .files.upload(new Uint8Array([1, 2, 3]), { contentType: "image/png", wait: false })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ImagineError);
+    expect((error as Error).message).toMatch(/upload URL.*(https|username or password)/i);
+    // The signed URL itself must not leak into the error or logs.
+    expect((error as Error).message).not.toContain("secret");
+    // Only the create-upload request happened; the PUT was never sent.
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.method).toBe("POST");
+  });
+
+  it("allows a loopback HTTP upload URL for local development", async () => {
+    const local = { status: 201, ...ok({ id: "f1", type: "image", upload_url: "http://localhost:9000/f1?sig=1" }) };
+    const { calls } = mockFetch(local, { status: 200 });
+    await expect(
+      client().files.upload(new Uint8Array([1]), { contentType: "image/png", wait: false }),
+    ).resolves.toMatchObject({ id: "f1", status: "pending" });
+    expect(calls[1]).toMatchObject({ method: "PUT" });
+    expect(calls[1]!.url.href).toBe("http://localhost:9000/f1?sig=1");
+  });
+
   it("reads a file path and guesses its type from the extension", async () => {
     const dir = await mkdtemp(join(tmpdir(), "imagine-"));
     const path = join(dir, "photo.JPG");

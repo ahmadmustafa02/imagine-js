@@ -46,6 +46,34 @@ describe("Imagine client", () => {
     expect(client({ baseURL: "https://api.imagine.art" }).baseURL).toBe("https://api.imagine.art");
   });
 
+  it.each([
+    "http://api.example.test/v1",
+    "ftp://api.example.test/v1",
+    "api.example.test/v1",
+    "https://user:password@api.example.test/v1",
+  ])("refuses an unsafe baseURL before any API key can be sent: %s", (baseURL) => {
+    const { fn } = mockFetch();
+    expect(() => client({ baseURL })).toThrow(ImagineError);
+    expect(() => client({ baseURL })).toThrow(/baseURL/);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unsafe IMAGINE_BASE_URL", () => {
+    vi.stubEnv("IMAGINE_BASE_URL", "http://api.example.test/v1");
+    expect(() => client()).toThrow(/baseURL.*https/);
+  });
+
+  it.each([
+    "http://localhost:3000/v1",
+    "http://dev.localhost:3000/v1",
+    "http://127.0.0.1:3000/v1",
+    "http://[::1]:3000/v1",
+  ])("allows plain HTTP only for a loopback baseURL: %s", async (baseURL) => {
+    const { calls } = mockFetch(ok({ credits: 1 }));
+    await client({ baseURL }).models.cost();
+    expect(calls[0]!.url.href).toBe(`${baseURL}/cost`);
+  });
+
   it("sends auth, app name and user agent headers to the base URL", async () => {
     const { calls } = mockFetch(ok({ credits: 1 }));
     await client({ appName: "my-app", baseURL: "https://example.test/v1/" }).models.cost();
